@@ -11,3 +11,4 @@
 | Create Aeronautics          | 1.3.2 for 1.21.1                       | https://modrinth.com/mod/create-aeronautics          | `maven.modrinth:oWaK0Q19:44pLdPGg` |
 | Sable                       | 2.0.6 for 1.21.1 NeoForge              | https://modrinth.com/mod/sable                       | `maven.modrinth:T9PomCSv:fg9dTRz9` |
 | Sable Beyond                | 0.5.0 for 1.21.1 NeoForge              | https://modrinth.com/mod/sable_beyond                | `maven.modrinth:PrW3B4fH:BWQxgVOj` |
+| Sable: Destructive          | 2.2.0 for 1.21.1 NeoForge              | https://modrinth.com/mod/sable-destructive           | `maven.modrinth:s8kSCCgD:OdjEhksA` |

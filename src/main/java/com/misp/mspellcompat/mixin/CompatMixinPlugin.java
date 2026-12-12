@@ -7,10 +7,14 @@ import org.spongepowered.asm.mixin.extensibility.IMixinInfo;
 
 import java.util.List;
 import java.util.Set;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 public final class CompatMixinPlugin implements IMixinConfigPlugin {
-    private static final String LOCAL_WEATHER_MIXIN =
+    private static final String LOCAL_WEATHER_LEGACY_MIXIN =
             "com.misp.mspellcompat.mixin.flowingfluids.MixinFlowingFluidsLocalWeather";
+    private static final String LOCAL_WEATHER_V2_MIXIN =
+            "com.misp.mspellcompat.mixin.flowingfluids.MixinFlowingFluidsLocalWeatherV2";
     private static final String RAIN_SURFACE_WATER_MIXIN =
             "com.misp.mspellcompat.mixin.flowingfluids.MixinSimpleCloudsRainSurfaceWater";
     private static final String LSO_FINITE_WATER_MIXIN =
@@ -51,8 +55,17 @@ public final class CompatMixinPlugin implements IMixinConfigPlugin {
                 || MB_FF_NATIVE_TICK_GUARD_MIXIN.equals(mixinClassName)) {
             return isModLoaded("modular_backpacks") && isModLoaded("flowing_fluids");
         }
-        if (LOCAL_WEATHER_MIXIN.equals(mixinClassName)
-                || RAIN_SURFACE_WATER_MIXIN.equals(mixinClassName)) {
+        if (LOCAL_WEATHER_LEGACY_MIXIN.equals(mixinClassName)) {
+            return isModLoaded("flowing_fluids")
+                    && isModLoaded("simpleclouds")
+                    && isFlowingFluidsVersionBefore2();
+        }
+        if (LOCAL_WEATHER_V2_MIXIN.equals(mixinClassName)) {
+            return isModLoaded("flowing_fluids")
+                    && isModLoaded("simpleclouds")
+                    && isFlowingFluidsVersionAtLeast2();
+        }
+        if (RAIN_SURFACE_WATER_MIXIN.equals(mixinClassName)) {
             return isModLoaded("flowing_fluids") && isModLoaded("simpleclouds");
         }
         if (LSO_FINITE_WATER_MIXIN.equals(mixinClassName)
@@ -78,6 +91,58 @@ public final class CompatMixinPlugin implements IMixinConfigPlugin {
 
     private static boolean isModLoaded(String modId) {
         return LoadingModList.get().getModFileById(modId) != null;
+    }
+
+    private static final Pattern MOD_VERSION_PATTERN = Pattern.compile(
+            "^\\s*[vV]?(\\d+)\\.(\\d+)(?:\\.(\\d+))?(?:-([^+]+))?(?:\\+.*)?\\s*$"
+    );
+
+    private static boolean isFlowingFluidsVersionBefore2() {
+        Integer comparison = compareFlowingFluidsVersionTo2();
+        return comparison != null && comparison < 0;
+    }
+
+    private static boolean isFlowingFluidsVersionAtLeast2() {
+        Integer comparison = compareFlowingFluidsVersionTo2();
+        return comparison != null && comparison >= 0;
+    }
+
+    private static Integer compareFlowingFluidsVersionTo2() {
+        var modFile = LoadingModList.get().getModFileById("flowing_fluids");
+        if (modFile == null) {
+            return null;
+        }
+
+        String version = modFile.getMods().stream()
+                .filter(mod -> "flowing_fluids".equals(mod.getModId()))
+                .map(mod -> mod.getVersion().toString())
+                .findFirst()
+                .orElse(null);
+        if (version == null) {
+            return null;
+        }
+
+        Matcher matcher = MOD_VERSION_PATTERN.matcher(version.trim());
+        if (!matcher.matches()) {
+            return null;
+        }
+
+        int major = Integer.parseInt(matcher.group(1));
+        int minor = Integer.parseInt(matcher.group(2));
+        int patch = matcher.group(3) == null ? 0 : Integer.parseInt(matcher.group(3));
+
+        int comparison = Integer.compare(major, 2);
+        if (comparison == 0) {
+            comparison = Integer.compare(minor, 0);
+        }
+        if (comparison == 0) {
+            comparison = Integer.compare(patch, 0);
+        }
+
+        if (comparison == 0 && matcher.group(4) != null) {
+            return -1;
+        }
+        return comparison;
     }
 
     @Override

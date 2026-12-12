@@ -32,7 +32,7 @@ side="BOTH"
 [[dependencies.${mod_id}]]
 modId="flowing_fluids"
 type="required"
-versionRange="[1.0.8,2.0.0)"
+versionRange="[1.0.8,3.0.0)"
 ordering="AFTER"
 side="BOTH"
 
