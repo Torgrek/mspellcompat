@@ -6,7 +6,6 @@
   "compatibilityLevel": "JAVA_21",
   "mixins": [
     "flowingfluids.MixinFlowingFluidsLocalWeather",
-    "flowingfluids.MixinFlowingFluidsLocalWeatherV2",
     "flowingfluids.MixinSimpleCloudsRainSurfaceWater",
     "lso.MixinLsoFiniteWaterDrinking",
     "lso.MixinLsoFiniteWaterBlockDrinking",
@@ -19,7 +18,8 @@
     "sable.MixinSablePlotFluidTick",
     "modularbackpacks.MixinModularBackpacksTankSlotEvents",
     "modularbackpacks.MixinModularBackpacksNativeTickGuard",
-    "sable.MixinSableTreePhysics"
+    "treephysics.MixinLevelTreePhysicsDamage",
+    "treephysics.MixinTreePhysicsFloodFillGuard"
   ],
   "client": [],
   "server": [],
