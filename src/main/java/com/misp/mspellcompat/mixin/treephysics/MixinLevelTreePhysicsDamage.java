@@ -6,9 +6,7 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.level.Level;
-import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.block.Block;
-import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
@@ -34,18 +32,8 @@ public abstract class MixinLevelTreePhysicsDamage {
             CallbackInfoReturnable<Boolean> cir
     ) {
         Level level = (Level) (Object) this;
-        if (!(level instanceof ServerLevel)) {
-            return;
-        }
-        if (!nextState.isAir() && !nextState.is(Blocks.BARRIER)) {
-            return;
-        }
-        if (!TreePhysicsDamageBridge.shouldInspectBlockReplacement(level, pos, nextState)) {
-            return;
-        }
-
         BlockState previousState = level.getBlockState(pos);
-        if (previousState.is(TREE_PHYSICS_LOGS)) {
+        if (previousState.is(TREE_PHYSICS_LOGS) && !nextState.is(TREE_PHYSICS_LOGS)) {
             TreePhysicsDamageBridge.beforeBlockReplacement(level, pos, previousState, nextState);
         }
     }

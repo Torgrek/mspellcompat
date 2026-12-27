@@ -35,7 +35,6 @@ public final class MSpellCompatConfig {
     public static final ModConfigSpec.BooleanValue TREE_PHYSICS_DAMAGE_ENABLED;
     public static final ModConfigSpec.BooleanValue TREE_PHYSICS_EXPLOSION_FELLING_ENABLED;
     public static final ModConfigSpec.BooleanValue TREE_PHYSICS_BLOCK_DAMAGE_FELLING_ENABLED;
-    public static final ModConfigSpec.IntValue TREE_PHYSICS_SUPPRESSION_CLEANUP_INTERVAL_TICKS;
     public static final ModConfigSpec SPEC;
 
     static {
@@ -46,11 +45,11 @@ public final class MSpellCompatConfig {
         BUILDER.push("flowing_fluids_simple_clouds");
         FLOWING_FLUIDS_USE_LOCAL_WEATHER = BUILDER.comment("Use local precipitation for fluid refill.")
                 .define("use_local_precipitation_for_refill", true);
-        FLOWING_FLUIDS_CREATE_SURFACE_WATER = BUILDER.comment("Enable surface precipitation accumulation: Flowing Fluids water during rain and snow layers during snowfall.")
+        FLOWING_FLUIDS_CREATE_SURFACE_WATER = BUILDER.comment("Create water layers during local rain.")
                 .define("create_surface_water_from_local_rain", true);
-        FLOWING_FLUIDS_SURFACE_WATER_CHANCE_DENOMINATOR = BUILDER.comment("Shared precipitation-layer chance denominator for ordinary terrain and Sable sublevels; used for rainwater and snow layers.")
+        FLOWING_FLUIDS_SURFACE_WATER_CHANCE_DENOMINATOR = BUILDER.comment("Rain layer chance denominator.")
                 .defineInRange("surface_water_chance_denominator", 1200, 1, 20000);
-        FLOWING_FLUIDS_SURFACE_WATER_UNITS = BUILDER.comment("Flowing Fluids water units created per rain event; snowfall creates one snow layer per successful attempt.")
+        FLOWING_FLUIDS_SURFACE_WATER_UNITS = BUILDER.comment("Water units created per rain event.")
                 .defineInRange("surface_water_units", 1, 1, 8);
         BUILDER.pop();
 
@@ -116,14 +115,14 @@ public final class MSpellCompatConfig {
         BUILDER.pop();
 
         BUILDER.push("tree_physics_damage");
-        TREE_PHYSICS_DAMAGE_ENABLED = BUILDER.comment("Enable MSpellCompat integration with Tree Physics.")
+        TREE_PHYSICS_DAMAGE_ENABLED = BUILDER.comment("Enable deferred Tree Physics triggers from world block damage.")
                 .define("enabled", true);
-        TREE_PHYSICS_EXPLOSION_FELLING_ENABLED = BUILDER.comment("Allow explosions to trigger Tree Physics tree falling.")
-                .define("explosions_trigger_felling", true);
-        TREE_PHYSICS_BLOCK_DAMAGE_FELLING_ENABLED = BUILDER.comment("Allow non-player block destruction to trigger Tree Physics tree falling.")
-                .define("block_damage_triggers_felling", true);
-        TREE_PHYSICS_SUPPRESSION_CLEANUP_INTERVAL_TICKS = BUILDER.comment("Ticks between cleanup passes for temporary Tree Physics block-replacement guards.")
-                .defineInRange("suppression_cleanup_interval_ticks", 20, 1, 1200);
+        TREE_PHYSICS_EXPLOSION_FELLING_ENABLED = BUILDER.comment(
+                        "Allow explosions to trigger tree falling. Disabled by default because explosion-driven felling requires dedicated-server testing.")
+                .define("explosions_trigger_felling", false);
+        TREE_PHYSICS_BLOCK_DAMAGE_FELLING_ENABLED = BUILDER.comment(
+                        "Allow non-player block destruction to queue Tree Physics tree falling on a later server tick. Disabled by default after reports of TNT-related server freezes.")
+                .define("block_damage_triggers_felling", false);
         BUILDER.pop();
 
         SPEC = BUILDER.build();
