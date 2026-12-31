@@ -1,5 +1,6 @@
 package com.misp.mspellcompat.mixin;
 
+import com.misp.mspellcompat.compat.c2me.BiolithC2MEBatchOptIn;
 import net.neoforged.fml.loading.LoadingModList;
 import org.objectweb.asm.tree.ClassNode;
 import org.spongepowered.asm.mixin.extensibility.IMixinConfigPlugin;
@@ -15,6 +16,24 @@ public final class CompatMixinPlugin implements IMixinConfigPlugin {
             "com.misp.mspellcompat.mixin.flowingfluids.MixinFlowingFluidsLocalWeather";
     private static final String LOCAL_WEATHER_V2_MIXIN =
             "com.misp.mspellcompat.mixin.flowingfluids.MixinFlowingFluidsLocalWeatherV2";
+    private static final String FLOWING_FLUIDS_IGNORED_TAG_CACHE_MIXIN =
+            "com.misp.mspellcompat.mixin.flowingfluids.MixinFlowingFluidsIgnoredTagCache";
+    private static final String BIOLITH_SEARCH_CACHE_MIXIN =
+            "com.misp.mspellcompat.mixin.biolith.MixinBiolithClimateRTreeSearchCache";
+    private static final String BIOLITH_GPU_SEARCH_MIXIN =
+            "com.misp.mspellcompat.mixin.biolith.MixinBiolithClimateRTreeFastSearch";
+    private static final String BIOLITH_GPU_DISTANCE_WRAPPER_MIXIN =
+            "com.misp.mspellcompat.mixin.biolith.MixinBiolithClimateRTreeGpuWrapper";
+    private static final String BIOLITH_GPU_NODE_DISTANCE_MIXIN =
+            "com.misp.mspellcompat.mixin.biolith.MixinBiolithClimateRTreeNodeGpuDistance";
+    private static final String BIOLITH_NODE_DISTANCE_MIXIN =
+            "com.misp.mspellcompat.mixin.biolith.MixinBiolithClimateRTreeNodeDistance";
+    private static final String BIOLITH_SECTION_BATCH_MIXIN =
+            "com.misp.mspellcompat.mixin.biolith.MixinLevelChunkSectionBiolithGpuBatch";
+    private static final String BIOLITH_SAMPLER_BATCH_CACHE_MIXIN =
+            "com.misp.mspellcompat.mixin.biolith.MixinClimateSamplerBiolithGpuBatchCache";
+    private static final String LITHOSTITCHED_PARAMETER_MAP_MATCHES_MIXIN =
+            "com.misp.mspellcompat.mixin.lithostitched.MixinLithostitchedParameterMapPrimitiveMatches";
     private static final String RAIN_SURFACE_WATER_MIXIN =
             "com.misp.mspellcompat.mixin.flowingfluids.MixinSimpleCloudsRainSurfaceWater";
     private static final String LSO_FINITE_WATER_MIXIN =
@@ -41,6 +60,16 @@ public final class CompatMixinPlugin implements IMixinConfigPlugin {
             "com.misp.mspellcompat.mixin.modularbackpacks.MixinModularBackpacksNativeTickGuard";
     private static final String TREE_PHYSICS_DAMAGE_MIXIN =
             "com.misp.mspellcompat.mixin.treephysics.MixinLevelTreePhysicsDamage";
+    private static final String FASTNOISE_BIOME_COPY_MIXIN =
+            "com.misp.mspellcompat.mixin.c2me.MixinC2MEFastNoiseBiomeCopyBinding";
+    private static final String FASTNOISE_BIOME_SECTION_ACCESSOR_MIXIN =
+            "com.misp.mspellcompat.mixin.c2me.MixinLevelChunkSectionBiomeAccessor";
+    private static final String C2ME_BIOLITH_SOURCE_SAFETY_MIXIN =
+            "com.misp.mspellcompat.mixin.c2me.MixinC2MEBiolithSourceSafety";
+    private static final String C2ME_BIOLITH_BATCH_EXECUTION_MIXIN =
+            "com.misp.mspellcompat.mixin.c2me.MixinC2MEBiolithBatchExecution";
+    private static final String MULTINOISE_BIOME_SOURCE_ACCESSOR_MIXIN =
+            "com.misp.mspellcompat.mixin.c2me.MixinMultiNoiseBiomeSourceAccessor";
 
     @Override
     public void onLoad(String mixinPackage) {
@@ -53,6 +82,15 @@ public final class CompatMixinPlugin implements IMixinConfigPlugin {
 
     @Override
     public boolean shouldApplyMixin(String targetClassName, String mixinClassName) {
+        if (C2ME_BIOLITH_SOURCE_SAFETY_MIXIN.equals(mixinClassName)
+                || C2ME_BIOLITH_BATCH_EXECUTION_MIXIN.equals(mixinClassName)
+                || MULTINOISE_BIOME_SOURCE_ACCESSOR_MIXIN.equals(mixinClassName)) {
+            return isBiolithC2MEBatchEnabled();
+        }
+        if (FASTNOISE_BIOME_COPY_MIXIN.equals(mixinClassName)
+                || FASTNOISE_BIOME_SECTION_ACCESSOR_MIXIN.equals(mixinClassName)) {
+            return isFastNoiseC2MEBiomeCopyCompatible();
+        }
         if (TREE_PHYSICS_DAMAGE_MIXIN.equals(mixinClassName)) {
             return isModLoaded("treephysics");
         }
@@ -69,6 +107,31 @@ public final class CompatMixinPlugin implements IMixinConfigPlugin {
             return isModLoaded("flowing_fluids")
                     && isModLoaded("simpleclouds")
                     && isFlowingFluidsVersionAtLeast2();
+        }
+        if (FLOWING_FLUIDS_IGNORED_TAG_CACHE_MIXIN.equals(mixinClassName)) {
+            return isModLoaded("flowing_fluids") && isFlowingFluidsVersionAtLeast203();
+        }
+        if (BIOLITH_GPU_SEARCH_MIXIN.equals(mixinClassName)) {
+            // The experimental full selector is intentionally not applied. The active path only
+            // supplies distance scalars to Biolith's original R-tree traversal.
+            return false;
+        }
+        if (BIOLITH_GPU_DISTANCE_WRAPPER_MIXIN.equals(mixinClassName)
+                || BIOLITH_GPU_NODE_DISTANCE_MIXIN.equals(mixinClassName)) {
+            return isBiolithGpuSearchEnabled();
+        }
+        if (BIOLITH_SECTION_BATCH_MIXIN.equals(mixinClassName)
+                || BIOLITH_SAMPLER_BATCH_CACHE_MIXIN.equals(mixinClassName)) {
+            // The section/sampler hook is not reached on the C2ME biome-copy path in this profile.
+            return false;
+        }
+        if (BIOLITH_NODE_DISTANCE_MIXIN.equals(mixinClassName)) {
+            // Needed only for a CPU reference pass while verifying the actual GPU query result.
+            return isBiolithGpuSearchEnabled()
+                    && Boolean.getBoolean("mspellcompat.experimental.biolithGpuDistanceVerify");
+        }
+        if (LITHOSTITCHED_PARAMETER_MAP_MATCHES_MIXIN.equals(mixinClassName)) {
+            return isModLoaded("lithostitched") && isModVersionExactly("lithostitched", 1, 8, 1);
         }
         if (RAIN_SURFACE_WATER_MIXIN.equals(mixinClassName)) {
             return isModLoaded("flowing_fluids") && isModLoaded("simpleclouds");
@@ -94,6 +157,47 @@ public final class CompatMixinPlugin implements IMixinConfigPlugin {
         return true;
     }
 
+
+    private static boolean isBiolithGpuSearchEnabled() {
+        // Never run the old per-query MSpellCompat queue when the native C2ME batch path is requested.
+        return Boolean.getBoolean("mspellcompat.experimental.biolithGpuBiomeSelection")
+                && !BiolithC2MEBatchOptIn.isEnabledForPinnedPair()
+                && isModLoaded("biolith");
+    }
+
+    private static boolean isBiolithC2MEBatchEnabled() {
+        return BiolithC2MEBatchOptIn.isEnabledForPinnedPair()
+                && isModLoaded("biolith")
+                && isModVersionExactly("biolith", 3, 0, 14)
+                && isModVersionWithPrefix("c2me_opts_accel_opencl", "0.4.0-alpha.0.124");
+    }
+
+    private static boolean isFastNoiseC2MEBiomeCopyCompatible() {
+        return isModVersionWithPrefix("zfastnoise", "1.0.13+1.21.1")
+                && isModVersionWithPrefix("c2me_opts_accel_opencl", "0.4.0-alpha.0.124");
+    }
+
+    private static boolean isModVersionWithPrefix(String modId, String expectedPrefix) {
+        var modFile = LoadingModList.get().getModFileById(modId);
+        if (modFile == null) {
+            return false;
+        }
+
+        String version = modFile.getMods().stream()
+                .filter(mod -> modId.equals(mod.getModId()))
+                .map(mod -> mod.getVersion().toString())
+                .findFirst()
+                .orElse(null);
+        if (version == null) {
+            return false;
+        }
+
+        String normalized = version.trim();
+        return normalized.equals(expectedPrefix)
+                || normalized.startsWith(expectedPrefix + "+")
+                || normalized.startsWith(expectedPrefix + "-");
+    }
+
     private static boolean isModLoaded(String modId) {
         return LoadingModList.get().getModFileById(modId) != null;
     }
@@ -112,7 +216,55 @@ public final class CompatMixinPlugin implements IMixinConfigPlugin {
         return comparison != null && comparison >= 0;
     }
 
+    private static boolean isFlowingFluidsVersionAtLeast203() {
+        Integer comparison = compareFlowingFluidsVersionTo(2, 0, 3);
+        return comparison != null && comparison >= 0;
+    }
+
+    private static boolean isModVersionExactly(String modId, int targetMajor, int targetMinor, int targetPatch) {
+        return isModVersionAtLeast(modId, targetMajor, targetMinor, targetPatch)
+                && !isModVersionAtLeast(modId, targetMajor, targetMinor, targetPatch + 1);
+    }
+
+    private static boolean isModVersionAtLeast(String modId, int targetMajor, int targetMinor, int targetPatch) {
+        var modFile = LoadingModList.get().getModFileById(modId);
+        if (modFile == null) {
+            return false;
+        }
+
+        String version = modFile.getMods().stream()
+                .filter(mod -> modId.equals(mod.getModId()))
+                .map(mod -> mod.getVersion().toString())
+                .findFirst()
+                .orElse(null);
+        if (version == null) {
+            return false;
+        }
+
+        Matcher matcher = MOD_VERSION_PATTERN.matcher(version.trim());
+        if (!matcher.matches()) {
+            return false;
+        }
+
+        int comparison = Integer.compare(Integer.parseInt(matcher.group(1)), targetMajor);
+        if (comparison == 0) {
+            comparison = Integer.compare(Integer.parseInt(matcher.group(2)), targetMinor);
+        }
+        if (comparison == 0) {
+            int patch = matcher.group(3) == null ? 0 : Integer.parseInt(matcher.group(3));
+            comparison = Integer.compare(patch, targetPatch);
+        }
+        if (comparison == 0 && matcher.group(4) != null) {
+            return false;
+        }
+        return comparison >= 0;
+    }
+
     private static Integer compareFlowingFluidsVersionTo2() {
+        return compareFlowingFluidsVersionTo(2, 0, 0);
+    }
+
+    private static Integer compareFlowingFluidsVersionTo(int targetMajor, int targetMinor, int targetPatch) {
         var modFile = LoadingModList.get().getModFileById("flowing_fluids");
         if (modFile == null) {
             return null;
@@ -136,12 +288,12 @@ public final class CompatMixinPlugin implements IMixinConfigPlugin {
         int minor = Integer.parseInt(matcher.group(2));
         int patch = matcher.group(3) == null ? 0 : Integer.parseInt(matcher.group(3));
 
-        int comparison = Integer.compare(major, 2);
+        int comparison = Integer.compare(major, targetMajor);
         if (comparison == 0) {
-            comparison = Integer.compare(minor, 0);
+            comparison = Integer.compare(minor, targetMinor);
         }
         if (comparison == 0) {
-            comparison = Integer.compare(patch, 0);
+            comparison = Integer.compare(patch, targetPatch);
         }
 
         if (comparison == 0 && matcher.group(4) != null) {

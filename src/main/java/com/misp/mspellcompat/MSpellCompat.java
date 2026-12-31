@@ -1,6 +1,12 @@
 package com.misp.mspellcompat;
 
+import com.misp.mspellcompat.compat.biolith.BiolithSearchCacheLifecycle;
+import com.misp.mspellcompat.compat.c2me.BiolithC2MEBatchDiagnostics;
+import com.misp.mspellcompat.compat.c2me.BiolithC2MEBatchOptIn;
+import com.misp.mspellcompat.compat.biolith.BiolithSearchDiagnostics;
+import com.misp.mspellcompat.compat.flowingfluids.FlowingFluidsIgnoredTagCache;
 import com.misp.mspellcompat.config.MSpellCompatConfig;
+import com.misp.mspellcompat.logging.MSpellKnownLogSpamFilter;
 import com.misp.mspellcompat.config.SableFluidPhysicsConfig;
 import com.misp.mspellcompat.sable.SableFluidImpactDisplacement;
 import com.misp.mspellcompat.sable.SableFluidRuntimeConfig;
@@ -13,7 +19,9 @@ import net.neoforged.fml.ModList;
 import net.neoforged.fml.common.Mod;
 import net.neoforged.fml.config.ModConfig;
 import net.neoforged.fml.event.config.ModConfigEvent;
+import net.neoforged.fml.event.lifecycle.FMLCommonSetupEvent;
 import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.server.ServerStoppedEvent;
 import net.neoforged.bus.api.EventPriority;
 
 @Mod(MSpellCompat.MOD_ID)
@@ -38,6 +46,14 @@ public final class MSpellCompat {
         );
         modEventBus.addListener(MSpellCompat::onConfigLoading);
         modEventBus.addListener(MSpellCompat::onConfigReloading);
+        modEventBus.addListener(MSpellCompat::onCommonSetup);
+        if (ModList.get().isLoaded("flowing_fluids")) {
+            NeoForge.EVENT_BUS.addListener(FlowingFluidsIgnoredTagCache::onTagsUpdated);
+        }
+        if (ModList.get().isLoaded("biolith")) {
+            NeoForge.EVENT_BUS.addListener(BiolithSearchCacheLifecycle::onServerStopped);
+        }
+        NeoForge.EVENT_BUS.addListener(BiolithC2MEBatchDiagnostics::onServerStopped);
         NeoForge.EVENT_BUS.addListener(SableFluidImpactDisplacement::onServerTickPre);
         NeoForge.EVENT_BUS.addListener(SableFluidTransport::onServerTickPre);
         NeoForge.EVENT_BUS.addListener(SableFluidTransport::onServerTick);
@@ -52,11 +68,23 @@ public final class MSpellCompat {
         MSpellCompatDebug.logEarly("startup", "constructed", "mod=MSpellCompat");
     }
 
+    private static void onCommonSetup(FMLCommonSetupEvent event) {
+        // Attach filters only to the two exact noisy loggers. Installing this unconditionally
+        // avoids relying on the display/file name instead of Icy's actual mod id.
+        event.enqueueWork(MSpellKnownLogSpamFilter::install);
+    }
+
     private static void onConfigLoading(ModConfigEvent.Loading event) {
         if (!event.getConfig().getModId().equals(MOD_ID)) return;
         if (event.getConfig().getSpec() == MSpellCompatConfig.SPEC) {
+            BiolithSearchDiagnostics.configure(MSpellCompatConfig.BIOLITH_SEARCH_DIAGNOSTICS.get());
             MSpellCompatDebug.onConfigLoaded();
             MSpellCompatDebug.log("config", "common_snapshot", "debugLogging=" + MSpellCompatConfig.DEBUG_LOGGING.get()
+                    + ",biolithGpuBiomeSelectionOptIn=" + Boolean.getBoolean("mspellcompat.experimental.biolithGpuBiomeSelection")
+                    + ",biolithC2meBatchOptIn=" + Boolean.getBoolean("mspellcompat.experimental.biolithC2meBatch")
+                    + ",biolithC2meBatchEffective=" + BiolithC2MEBatchOptIn.isEnabledForPinnedPair()
+                    + ",biolithC2meBatchLegacyAlias=" + BiolithC2MEBatchOptIn.isLegacyAliasActive()
+                    + ",biolithSearchDiagnostics=" + MSpellCompatConfig.BIOLITH_SEARCH_DIAGNOSTICS.get()
                     + ",localWeather=" + MSpellCompatConfig.FLOWING_FLUIDS_USE_LOCAL_WEATHER.get()
                     + ",surfaceWater=" + MSpellCompatConfig.FLOWING_FLUIDS_CREATE_SURFACE_WATER.get()
                     + ",surfaceWaterDenominator=" + MSpellCompatConfig.FLOWING_FLUIDS_SURFACE_WATER_CHANCE_DENOMINATOR.get()
@@ -92,8 +120,14 @@ public final class MSpellCompat {
     private static void onConfigReloading(ModConfigEvent.Reloading event) {
         if (!event.getConfig().getModId().equals(MOD_ID)) return;
         if (event.getConfig().getSpec() == MSpellCompatConfig.SPEC) {
+            BiolithSearchDiagnostics.configure(MSpellCompatConfig.BIOLITH_SEARCH_DIAGNOSTICS.get());
             MSpellCompatDebug.onConfigLoaded();
             MSpellCompatDebug.log("config", "common_snapshot", "debugLogging=" + MSpellCompatConfig.DEBUG_LOGGING.get()
+                    + ",biolithGpuBiomeSelectionOptIn=" + Boolean.getBoolean("mspellcompat.experimental.biolithGpuBiomeSelection")
+                    + ",biolithC2meBatchOptIn=" + Boolean.getBoolean("mspellcompat.experimental.biolithC2meBatch")
+                    + ",biolithC2meBatchEffective=" + BiolithC2MEBatchOptIn.isEnabledForPinnedPair()
+                    + ",biolithC2meBatchLegacyAlias=" + BiolithC2MEBatchOptIn.isLegacyAliasActive()
+                    + ",biolithSearchDiagnostics=" + MSpellCompatConfig.BIOLITH_SEARCH_DIAGNOSTICS.get()
                     + ",localWeather=" + MSpellCompatConfig.FLOWING_FLUIDS_USE_LOCAL_WEATHER.get()
                     + ",surfaceWater=" + MSpellCompatConfig.FLOWING_FLUIDS_CREATE_SURFACE_WATER.get()
                     + ",lsoDrink=" + MSpellCompatConfig.LSO_CONSUME_FINITE_WATER_WHEN_DRINKING.get()

@@ -48,3 +48,29 @@ MSpell Compatibility Suite calls Tree Physics 2.4's public `FloodFillUtil.blockB
 The integration also observes server-side block replacement, allowing Sable: Destructive's world-damage path to trigger Tree Physics when it removes tagged tree logs. No Sable: Destructive source code is copied into this project.
 
 - Project page: https://modrinth.com/mod/sable-destructive
+
+## FastNoiseLite-derived OpenCL implementation
+
+`src/main/resources/assets/mspellcompat/c2me/fastnoise_opencl.cl` contains an OpenCL C translation of the six standard 3D OpenSimplex2, OpenSimplex2S, Cellular, Perlin, ValueCubic and Value algorithms derived from FastNoiseLite v1.1.1 by Jordan Peck and contributors. The corresponding MIT license notice is included in `LICENSE-FastNoiseLite.txt` and packaged in `META-INF/licenses` in the built mod JAR. Only these standard 3D noise algorithms are included; domain-warp operations remain unsupported. Numerical CPU/GPU parity with the bundled Lithostitched implementation has not yet been verified.
+
+- Upstream source: https://github.com/Auburn/FastNoiseLite
+- License: MIT
+
+The C2ME OpenCL module and its code are not copied into this project; their separate license and distribution terms remain applicable.
+
+
+
+## Optional Fast Noise integration
+
+MSpell Compatibility Suite contains a version-gated compatibility adapter for Fast Noise `1.0.13+1.21.1+neoforge`. It does not bundle Fast Noise classes, source files, or binaries. At runtime, the adapter optionally resolves Fast Noise's `FastNoisePaletteHelper.pack` method by reflection; when that helper is unavailable, the adapter uses Minecraft's own `PalettedContainer` API. Fast Noise remains a separate optional runtime dependency.
+
+- Project page: https://modrinth.com/mod/zfastnoise
+- License: MPL-2.0
+
+## Optional Biolith integration
+
+MSpell Compatibility Suite uses Biolith's public `BiolithFittestNodes` API and an optional version-gated Mixin around Biolith 3.0.14's biome-query path. No Biolith source code or binary is copied into this project. Biolith remains a separate optional runtime dependency.
+
+- Project page: https://modrinth.com/mod/biolith
+- Source code: https://github.com/TerraformersMC/Biolith
+- License: LGPL-3.0-only

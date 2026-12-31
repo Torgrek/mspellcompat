@@ -6,6 +6,7 @@ public final class MSpellCompatConfig {
     private static final ModConfigSpec.Builder BUILDER = new ModConfigSpec.Builder();
 
     public static final ModConfigSpec.BooleanValue DEBUG_LOGGING;
+    public static final ModConfigSpec.BooleanValue BIOLITH_SEARCH_DIAGNOSTICS;
     public static final ModConfigSpec.BooleanValue FLOWING_FLUIDS_USE_LOCAL_WEATHER;
     public static final ModConfigSpec.BooleanValue FLOWING_FLUIDS_CREATE_SURFACE_WATER;
     public static final ModConfigSpec.IntValue FLOWING_FLUIDS_SURFACE_WATER_CHANCE_DENOMINATOR;
@@ -39,7 +40,11 @@ public final class MSpellCompatConfig {
 
     static {
         BUILDER.push("diagnostics");
-        DEBUG_LOGGING = BUILDER.comment("Enable diagnostic logs.").define("debug_logging", false);
+        DEBUG_LOGGING = BUILDER.comment("Enable general diagnostic logs.").define("debug_logging", false);
+        BIOLITH_SEARCH_DIAGNOSTICS = BUILDER.comment(
+                "Collect Biolith exact-cache hit/miss and allocation-reduced R-tree timing metrics; reported when the server stops. "
+                        + "Enable only for a diagnostic run because instrumentation can affect measured generation speed.")
+                .define("biolith_search_diagnostics", false);
         BUILDER.pop();
 
         BUILDER.push("flowing_fluids_simple_clouds");

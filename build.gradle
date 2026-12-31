@@ -57,6 +57,7 @@ configurations {
 }
 
 repositories {
+    mavenCentral()
     maven {
         name = 'NeoForge'
         url = 'https://maven.neoforged.net/releases'
@@ -212,6 +213,15 @@ dependencies {
     implementation "net.neoforged:neoforge:${neo_version}"
     compileOnly 'org.spongepowered:mixin:0.8.7'
 
+    // LWJGL OpenCL bindings used by the opt-in Biolith GPU backend (Minecraft 1.21.1 uses LWJGL 3.3.3).
+    // C2ME OpenCL supplies the runtime OpenCL integration in-game; keep this compile dependency out of the mod jar.
+    compileOnly 'org.lwjgl:lwjgl-opencl:3.3.3'
+    localRuntime 'org.lwjgl:lwjgl-opencl:3.3.3'
+
+    // Biolith 3.0.14 — optional API used by the Biolith query-result cache Mixin
+    compileOnly 'maven.modrinth:iGEl6Crx:EAjbdreT'
+    localRuntime 'maven.modrinth:iGEl6Crx:EAjbdreT'
+
     // Flowing Fluids 1.0.8
     compileOnly modrinthFileDependency(modrinthArtifacts.flowingFluids)
     localRuntime modrinthFileDependency(modrinthArtifacts.flowingFluids)
@@ -321,6 +331,10 @@ tasks.named('processResources') {
     }
     from('THIRD_PARTY_NOTICES.md') {
         into 'META-INF/licenses'
+    }
+    from('LICENSE-FastNoiseLite.txt') {
+        into 'META-INF/licenses'
+        rename { 'LICENSE-FastNoiseLite.txt' }
     }
 }
 

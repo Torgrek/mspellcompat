@@ -1,0 +1,6 @@
+#!/usr/bin/env bash
+set -euo pipefail
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+bash "$ROOT/tests/run-alpha13.16-safe-tests.sh"
+bash "$ROOT/tests/run-biolith-gpu-safety-tests.sh"
+python3 "$ROOT/tests/verify-biolith-gpu-per-tree-gate.py"

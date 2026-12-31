@@ -15,6 +15,10 @@ Compatibility integrations for Flowing Fluids, Simple Clouds, Legendary Survival
 [[mixins]]
 config="mspellcompat.mixins.json"
 
+[[mixins]]
+config="mspellcompat-c2me-fastnoise.mixins.json"
+
+
 [[dependencies.${mod_id}]]
 modId="neoforge"
 type="required"

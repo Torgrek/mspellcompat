@@ -5,8 +5,10 @@
   "plugin": "com.misp.mspellcompat.mixin.CompatMixinPlugin",
   "compatibilityLevel": "JAVA_21",
   "mixins": [
+    "vanilla.MixinAttributeMapSkipLegacyForgeWarnings",
     "flowingfluids.MixinFlowingFluidsLocalWeather",
     "flowingfluids.MixinFlowingFluidsLocalWeatherV2",
+    "flowingfluids.MixinFlowingFluidsIgnoredTagCache",
     "flowingfluids.MixinSimpleCloudsRainSurfaceWater",
     "lso.MixinLsoFiniteWaterDrinking",
     "lso.MixinLsoFiniteWaterBlockDrinking",
@@ -19,7 +21,14 @@
     "sable.MixinSablePlotFluidTick",
     "modularbackpacks.MixinModularBackpacksTankSlotEvents",
     "modularbackpacks.MixinModularBackpacksNativeTickGuard",
-    "treephysics.MixinLevelTreePhysicsDamage"
+    "treephysics.MixinLevelTreePhysicsDamage",
+    "lithostitched.MixinLithostitchedParameterMapPrimitiveMatches",
+    "biolith.MixinBiolithClimateRTreeGpuWrapper",
+    "biolith.MixinBiolithClimateRTreeNodeGpuDistance",
+    "biolith.MixinBiolithClimateRTreeNodeDistance",
+    "c2me.MixinC2MEBiolithSourceSafety",
+    "c2me.MixinC2MEBiolithBatchExecution",
+    "c2me.MixinMultiNoiseBiomeSourceAccessor"
   ],
   "client": [],
   "server": [],

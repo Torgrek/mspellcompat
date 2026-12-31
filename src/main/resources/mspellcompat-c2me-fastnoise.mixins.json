@@ -1,0 +1,15 @@
+{
+  "required": false,
+  "minVersion": "0.8",
+  "package": "com.misp.mspellcompat.mixin.c2me",
+  "compatibilityLevel": "JAVA_21",
+  "mixins": [
+    "C2MEOpenCLFastNoiseRegistryMixin",
+    "MixinC2MEFastNoiseBiomeCopyBinding",
+    "MixinLevelChunkSectionBiomeAccessor"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  },
+  "plugin": "com.misp.mspellcompat.mixin.CompatMixinPlugin"
+}
